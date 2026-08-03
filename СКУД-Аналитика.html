@@ -84,7 +84,7 @@ h1 em { color: var(--green); }
 .departmentBanner { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; margin-bottom: 12px; border-radius: 9px; background: #dff0e4; color: #215b3d; font-size: 13px; font-weight: 700; }
 .departmentBanner button { border: 0; background: transparent; color: #215b3d; text-decoration: underline; }
 .kpiGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 20px 0 32px; }
-.kpiGrid.eventKpis { grid-template-columns: repeat(4, 1fr); }
+.kpiGrid.eventKpis { grid-template-columns: repeat(5, 1fr); }
 .kpi { min-height: 130px; padding: 20px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; position: relative; overflow: hidden; }
 .kpi.clickable { width: 100%; color: inherit; font: inherit; text-align: left; transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
 .kpi.clickable:hover { border-color: #7f9b8b; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(23,79,59,.08); }
@@ -125,6 +125,7 @@ td.numeric, th.numeric { text-align: right; }
 .badge.gray { color: #626c67; background: #eceeeb; }
 .dangerCell { color: #9e3026; background: #fff0ec; font-weight: 800; }
 .lateCell { color: #8a491d; background: #fff4e5; font-weight: 800; }
+.earlyCell { color: #8a491d; background: #fff4e5; font-weight: 800; }
 .overtimeCell { color: #22603f; background: #e4f1e8; font-weight: 800; }
 .dateGroup td { padding: 10px 14px; background: #e5ebe6; color: #254738; font-weight: 800; letter-spacing: .2px; border-top: 2px solid #cbd6ce; }
 .barCell { min-width: 140px; }
@@ -247,7 +248,7 @@ footer p { margin: 0; }
       <label>С даты<input id="dateFrom" type="date"></label><label>По дату<input id="dateTo" type="date"></label>
       <label class="eventsOnly hidden">Начало дня<input id="workdayStart" type="time" value="09:00"></label><label class="eventsOnly hidden">Конец дня<input id="workdayEnd" type="time" value="18:00"></label>
       <label>Допуск опоздания, мин<input id="lateTolerance" type="number" min="0" max="240" value="5"></label>
-      <label class="scheduleOnly">Допуск раннего ухода, мин<input id="earlyTolerance" type="number" min="0" max="240" value="5"></label>
+      <label>Допуск раннего ухода, мин<input id="earlyTolerance" type="number" min="0" max="240" value="5"></label>
       <label title="Если конец дня 18:00 и указано 15 минут, переработка фиксируется при последнем выходе позже 18:15. В статистике показывается всё время после 18:00.">Засчитывать после конца, мин<input id="overtimeTolerance" type="number" min="0" max="240" value="15"></label>
       <label class="eventsOnly hidden">Лимит вне здания, мин<input id="outsideLimit" type="number" min="0" max="480" value="45"></label>
     </div>
@@ -268,7 +269,7 @@ footer p { margin: 0; }
       <div class="profileEmpty" id="profileEmpty">Введите ФИО или табельный номер и выберите сотрудника из подсказок.</div>
       <div class="hidden" id="profileContent">
         <div class="profileKpis" id="profileKpis"></div>
-        <article class="profileCard"><div class="cardHead"><div><p class="eyebrow">КАЛЕНДАРЬ</p><h4>Дни и отклонения</h4></div><input id="profileMonth" type="month"></div><div class="calendarWeek"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="calendarGrid" id="profileCalendar"></div><div class="calendarLegend"><span><i class="okDot"></i> норма</span><span><i class="warnDot"></i> опоздание / переработка</span><span><i class="dangerDot"></i> выход дольше лимита</span><span><i class="mixedDot"></i> оба события</span></div><p class="calendarHelp">Жёлтый день означает опоздание или переработку относительно времени, указанного в настройках.</p></article>
+        <article class="profileCard"><div class="cardHead"><div><p class="eyebrow">КАЛЕНДАРЬ</p><h4>Дни и отклонения</h4></div><input id="profileMonth" type="month"></div><div class="calendarWeek"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="calendarGrid" id="profileCalendar"></div><div class="calendarLegend"><span><i class="okDot"></i> норма</span><span><i class="warnDot"></i> опоздание / ранний уход / переработка</span><span><i class="dangerDot"></i> выход дольше лимита</span><span><i class="mixedDot"></i> оба события</span></div><p class="calendarHelp">Жёлтый день означает опоздание, ранний уход или переработку относительно времени, указанного в настройках.</p></article>
         <article class="profileCard dayDetail" id="profileDayDetail"></article>
         <article class="profileCard"><div class="cardHead"><div><p class="eyebrow">ДИНАМИКА</p><h4>Рабочий день по датам</h4></div><span class="muted">Нажимайте на метрики, чтобы накладывать их на график</span></div><div id="profileChart"></div></article>
       </div>
@@ -345,6 +346,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   const el = (id) => document.getElementById(id);
   const normalize = (v) => String(v ?? "").trim().toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
+  const normalizeEmployeeId = (v) => {
+    const id = normalize(v);
+    return /^\d+$/.test(id) ? id.replace(/^0+(?=\d)/, "") : id;
+  };
+  const normalizeDepartmentEntry = (v) => {
+    const entry = normalize(v);
+    return /^\d+$/.test(entry) ? normalizeEmployeeId(entry) : entry;
+  };
   const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (v) => {
     if (v === null || v === undefined || v === "") return null;
@@ -600,6 +609,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       start: el("workdayStart").value || "09:00",
       end: el("workdayEnd").value || "18:00",
       late: Math.max(0, num(el("lateTolerance").value) ?? 5),
+      early: Math.max(0, num(el("earlyTolerance").value) ?? 5),
       overtime: Math.max(0, num(el("overtimeTolerance").value) ?? 15),
       outside: Math.max(0, num(el("outsideLimit").value) ?? 45),
     };
@@ -626,10 +636,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     let expectedEnd = timeOnDate(date, s.end);
     if (expectedEnd <= expectedStart) expectedEnd = new Date(expectedEnd.getTime() + 86400000);
     const lateRaw = diffMin(day.firstIn, expectedStart);
+    const earlyRaw = diffMin(expectedEnd, day.lastOut);
     const overtimeRaw = diffMin(day.lastOut, expectedEnd);
     return {
       ...day, expectedStart, expectedEnd,
       lateMin: lateRaw !== null && lateRaw > s.late ? lateRaw : 0,
+      earlyMin: earlyRaw !== null && earlyRaw > s.early ? earlyRaw : 0,
       overtimeMin: overtimeRaw !== null && overtimeRaw > s.overtime ? overtimeRaw : 0,
       longOutings: day.absences.filter((absence) => absence.minutes > s.outside).length,
       outsideExceeded: day.absences.some((absence) => absence.minutes > s.outside),
@@ -639,9 +651,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function departmentMatch(record) {
     if (state.tab !== "department") return true;
     if (!state.department.entries.length) return false;
-    const id = normalize(record.employeeId);
+    const id = normalizeEmployeeId(record.employeeId);
     const name = normalize(record.name);
-    return state.department.entries.some((entry) => entry === id || entry === name);
+    return state.department.entries.some((entry) => normalizeDepartmentEntry(entry) === id || entry === name);
   }
 
   function filteredScheduleRows() {
@@ -698,10 +710,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const days = filteredEventDays();
       const employeeItems = eventEmployeeData(days);
       const lateValues = days.filter((d) => d.lateMin).map((d) => d.lateMin);
+      const earlyValues = days.filter((d) => d.earlyMin).map((d) => d.earlyMin);
       const overtimeValues = days.filter((d) => d.overtimeMin).map((d) => d.overtimeMin);
       const outingEmployees = employeeItems.filter((employee) => employee.outings > 0);
       const outingValues = outingEmployees.map((employee) => employee.outings);
       const lateStats = stats(lateValues);
+      const earlyStats = stats(earlyValues);
       const overtimeStats = stats(overtimeValues);
       const outingStats = stats(outingValues);
       const excessive = days.reduce((sum, d) => sum + d.longOutings, 0);
@@ -709,6 +723,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const overtimeEmployees = employeeItems.filter((employee) => employee.overtimeCount > 0).length;
       cards = [
         { key: "late", label: "Опозданий", value: lateValues.length.toLocaleString("ru-RU"), hint: `минимум ${fmtMinutes(lateStats.min)} · среднее ${fmtMinutes(lateStats.avg)} · максимум ${fmtMinutes(lateStats.max)}`, tone: "#f5d8d2" },
+        { key: "early", label: "Ранних уходов", value: earlyValues.length.toLocaleString("ru-RU"), hint: `минимум ${fmtMinutes(earlyStats.min)} · среднее ${fmtMinutes(earlyStats.avg)} · максимум ${fmtMinutes(earlyStats.max)}`, tone: "#f6e3cb" },
         { key: "outside", label: "Выходов дольше лимита", value: excessive.toLocaleString("ru-RU"), hint: `выходов более ${eventSettings().outside} мин`, tone: "#f7d6d0" },
         { key: "overtime", label: "Сотрудников с переработкой", value: overtimeEmployees.toLocaleString("ru-RU"), hint: `по дням: минимум ${fmtMinutes(overtimeStats.min)} · среднее ${fmtMinutes(overtimeStats.avg)} · максимум ${fmtMinutes(overtimeStats.max)}`, tone: "#d8e8ed" },
         { key: "outings", label: "Сотрудников с выходами", value: outingEmployees.length.toLocaleString("ru-RU"), hint: `${outings} выходов · на сотрудника: минимум ${Math.round(outingStats.min)} · среднее ${outingStats.avg.toLocaleString("ru-RU", { maximumFractionDigits: 1 })} · максимум ${Math.round(outingStats.max)}`, tone: "#e6e6df" },
@@ -757,6 +772,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     const parts = [];
     if (d.incomplete) parts.push('<span class="badge gray">Неполный день</span>');
     if (d.lateMin) parts.push('<span class="badge red">Опоздание</span>');
+    if (d.earlyMin) parts.push('<span class="badge orange">Ранний уход</span>');
     if (d.outsideExceeded) parts.push('<span class="badge red">Долго вне здания</span>');
     if (d.overtimeMin) parts.push('<span class="badge green">Переработка</span>');
     if (!parts.length) parts.push('<span class="badge green">Без отклонений</span>');
@@ -825,6 +841,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   function applyKpiFilter(days) {
     if (state.kpiFilter === "late") return days.filter((d) => d.lateMin > 0);
+    if (state.kpiFilter === "early") return days.filter((d) => d.earlyMin > 0);
     if (state.kpiFilter === "outside") return days.filter((d) => d.longOutings > 0);
     if (state.kpiFilter === "overtime") return days.filter((d) => d.overtimeMin > 0);
     if (state.kpiFilter === "outings") return days.filter((d) => d.outings > 0);
@@ -840,25 +857,28 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       let items = eventEmployeeData(days).filter((a) => !query || normalize(`${a.name} ${a.id} ${a.position}`).includes(query));
       items = sortItems(items, {
         name: (a) => a.name, days: (a) => a.rows.length, late: (a) => a.lateCount,
+        early: (a) => a.earlyCount,
         outings: (a) => a.outings, outside: (a) => a.outsideMinutes, longOutings: (a) => a.longOutings,
         overtime: (a) => a.overtimeMin, sources: (a) => a.turnstile / Math.max(1, a.turnstile + a.biometry),
       });
       headers = [
         { label: "Сотрудник", key: "name" }, { label: "Дней", key: "days" }, { label: "Опоздания", key: "late" },
+        { label: "Ранние уходы", key: "early" },
         { label: "Выходы", key: "outings" }, { label: "Вне здания", key: "outside" }, { label: "Выходов > лимита", key: "longOutings" },
         { label: "Переработка", key: "overtime" }, { label: "Источники", key: "sources" },
       ];
       body = items.map((a) => {
         const totalSources = a.turnstile + a.biometry || 1;
-        return `<tr><td><button class="personBtn" data-profile="${escapeHtml(a.key)}">${escapeHtml(a.name)}</button><span class="sub">№ ${escapeHtml(a.id)} · ${escapeHtml(a.position)}</span></td><td class="numeric">${a.rows.length}</td><td class="numeric ${a.lateCount ? "lateCell" : ""}">${a.lateCount}<span class="sub">${fmtMinutes(a.lateMin)}</span></td><td class="numeric">${a.outings}</td><td class="numeric">${fmtMinutes(a.outsideMinutes)}</td><td class="numeric ${a.longOutings ? "dangerCell" : ""}">${a.longOutings}</td><td class="numeric ${a.overtimeCount ? "overtimeCell" : ""}">${a.overtimeCount}<span class="sub">${fmtMinutes(a.overtimeMin)}</span></td><td>${Math.round(a.turnstile / totalSources * 100)}% турникет<span class="sub">${Math.round(a.biometry / totalSources * 100)}% биометрия</span></td></tr>`;
+        return `<tr><td><button class="personBtn" data-profile="${escapeHtml(a.key)}">${escapeHtml(a.name)}</button><span class="sub">№ ${escapeHtml(a.id)} · ${escapeHtml(a.position)}</span></td><td class="numeric">${a.rows.length}</td><td class="numeric ${a.lateCount ? "lateCell" : ""}">${a.lateCount}<span class="sub">${fmtMinutes(a.lateMin)}</span></td><td class="numeric ${a.earlyCount ? "earlyCell" : ""}">${a.earlyCount}<span class="sub">${fmtMinutes(a.earlyMin)}</span></td><td class="numeric">${a.outings}</td><td class="numeric">${fmtMinutes(a.outsideMinutes)}</td><td class="numeric ${a.longOutings ? "dangerCell" : ""}">${a.longOutings}</td><td class="numeric ${a.overtimeCount ? "overtimeCell" : ""}">${a.overtimeCount}<span class="sub">${fmtMinutes(a.overtimeMin)}</span></td><td>${Math.round(a.turnstile / totalSources * 100)}% турникет<span class="sub">${Math.round(a.biometry / totalSources * 100)}% биометрия</span></td></tr>`;
       });
-      exportRows = items.map((a) => ({ "Табельный": a.id, "ФИО": a.name, "Должность": a.position, "Дней": a.rows.length, "Опозданий": a.lateCount, "Опоздание, мин": Math.round(a.lateMin), "Промежуточных выходов": a.outings, "Вне здания, мин": Math.round(a.outsideMinutes), "Выходов выше лимита": a.longOutings, "Переработка, мин": Math.round(a.overtimeMin), "Событий турникета": a.turnstile, "Событий биометрии": a.biometry }));
+      exportRows = items.map((a) => ({ "Табельный": a.id, "ФИО": a.name, "Должность": a.position, "Дней": a.rows.length, "Опозданий": a.lateCount, "Опоздание, мин": Math.round(a.lateMin), "Ранних уходов": a.earlyCount, "Ранний уход, мин": Math.round(a.earlyMin), "Промежуточных выходов": a.outings, "Вне здания, мин": Math.round(a.outsideMinutes), "Выходов выше лимита": a.longOutings, "Переработка, мин": Math.round(a.overtimeMin), "Событий турникета": a.turnstile, "Событий биометрии": a.biometry }));
       el("tableNote").textContent = `Показано сотрудников: ${items.length}. Нажмите на ФИО, чтобы открыть профиль.`;
     } else {
       const filtered = days.filter((d) => !query || normalize(`${d.name} ${d.employeeId} ${d.position}`).includes(query));
       headers = [
         { label: "Сотрудник", key: "name" }, { label: "Первый вход", key: "firstIn" }, { label: "Последний выход", key: "lastOut" },
         { label: "Выходил, раз", key: "outings" }, { label: "Вне здания", key: "outside" }, { label: "Опоздание", key: "late" },
+        { label: "Ранний уход", key: "early" },
         { label: "Переработка", key: "overtime" }, { label: "Статус", key: "status" }, { label: "Должность", key: "position" },
       ];
       const byDate = new Map();
@@ -871,14 +891,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         const group = sortItems(byDate.get(date), {
           name: (d) => d.name, position: (d) => d.position, firstIn: (d) => d.firstIn?.getTime() || 0,
           lastOut: (d) => d.lastOut?.getTime() || 0, outings: (d) => d.outings, outside: (d) => d.outsideMinutes,
-          late: (d) => d.lateMin, overtime: (d) => d.overtimeMin,
-          status: (d) => Number(d.incomplete) * 100000 + d.longOutings * 10000 + d.lateMin + d.overtimeMin,
+          late: (d) => d.lateMin, early: (d) => d.earlyMin, overtime: (d) => d.overtimeMin,
+          status: (d) => Number(d.incomplete) * 100000 + d.longOutings * 10000 + d.lateMin + d.earlyMin + d.overtimeMin,
         });
         items.push(...group);
-        body.push(`<tr class="dateGroup"><td colspan="9">${fmtDate(parseDate(date))} · ${group.length} сотрудников</td></tr>`);
-        group.forEach((d) => body.push(`<tr><td><button class="personBtn" data-profile="${escapeHtml(employeeKey(d))}">${escapeHtml(d.name)}</button><span class="sub">№ ${escapeHtml(d.employeeId)}</span></td><td>${fmtTime(d.firstIn)}</td><td>${fmtTime(d.lastOut)}</td><td class="numeric">${d.outings}</td><td class="numeric ${d.outsideExceeded ? "dangerCell" : ""}">${fmtMinutes(d.outsideMinutes)}${d.longOutings ? `<span class="sub">${d.longOutings} дольше лимита</span>` : ""}</td><td class="numeric ${d.lateMin ? "lateCell" : ""}">${d.lateMin ? fmtMinutes(d.lateMin) : "—"}</td><td class="numeric ${d.overtimeMin ? "overtimeCell" : ""}">${d.overtimeMin ? fmtMinutes(d.overtimeMin) : "—"}</td><td>${eventStatus(d)}</td><td>${escapeHtml(d.position)}</td></tr>`));
+        body.push(`<tr class="dateGroup"><td colspan="10">${fmtDate(parseDate(date))} · ${group.length} сотрудников</td></tr>`);
+        group.forEach((d) => body.push(`<tr><td><button class="personBtn" data-profile="${escapeHtml(employeeKey(d))}">${escapeHtml(d.name)}</button><span class="sub">№ ${escapeHtml(d.employeeId)}</span></td><td>${fmtTime(d.firstIn)}</td><td>${fmtTime(d.lastOut)}</td><td class="numeric">${d.outings}</td><td class="numeric ${d.outsideExceeded ? "dangerCell" : ""}">${fmtMinutes(d.outsideMinutes)}${d.longOutings ? `<span class="sub">${d.longOutings} дольше лимита</span>` : ""}</td><td class="numeric ${d.lateMin ? "lateCell" : ""}">${d.lateMin ? fmtMinutes(d.lateMin) : "—"}</td><td class="numeric ${d.earlyMin ? "earlyCell" : ""}">${d.earlyMin ? fmtMinutes(d.earlyMin) : "—"}</td><td class="numeric ${d.overtimeMin ? "overtimeCell" : ""}">${d.overtimeMin ? fmtMinutes(d.overtimeMin) : "—"}</td><td>${eventStatus(d)}</td><td>${escapeHtml(d.position)}</td></tr>`));
       });
-      exportRows = items.map((d) => ({ "Дата": d.date, "Табельный": d.employeeId, "ФИО": d.name, "Должность": d.position, "Первый вход": fmtTime(d.firstIn), "Последний выход": fmtTime(d.lastOut), "Промежуточных выходов": d.outings, "Вне здания, мин": Math.round(d.outsideMinutes), "Опоздание, мин": Math.round(d.lateMin), "Переработка, мин": Math.round(d.overtimeMin), "Выше лимита": d.outsideExceeded ? "Да" : "Нет" }));
+      exportRows = items.map((d) => ({ "Дата": d.date, "Табельный": d.employeeId, "ФИО": d.name, "Должность": d.position, "Первый вход": fmtTime(d.firstIn), "Последний выход": fmtTime(d.lastOut), "Промежуточных выходов": d.outings, "Вне здания, мин": Math.round(d.outsideMinutes), "Опоздание, мин": Math.round(d.lateMin), "Ранний уход, мин": Math.round(d.earlyMin), "Переработка, мин": Math.round(d.overtimeMin), "Выше лимита": d.outsideExceeded ? "Да" : "Нет" }));
       el("tableNote").textContent = `Показано рабочих дней: ${items.length}. Учитываются только штатные входы и выходы через турникеты и биометрию.`;
     }
     setTable(headers, body, exportRows);
@@ -901,7 +921,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       renderTable(false);
     }));
     el("resetSort").classList.toggle("hidden", !state.sort.key);
-    const filterLabels = { late: "Фильтр: опоздания", outside: "Фильтр: выходы дольше лимита", overtime: "Фильтр: переработка", outings: "Фильтр: промежуточные выходы" };
+    const filterLabels = { late: "Фильтр: опоздания", early: "Фильтр: ранние уходы", outside: "Фильтр: выходы дольше лимита", overtime: "Фильтр: переработка", outings: "Фильтр: промежуточные выходы" };
     el("activeKpiFilter").textContent = filterLabels[state.kpiFilter] || "";
     el("activeKpiFilter").classList.toggle("hidden", !state.kpiFilter || state.mode !== "events");
   }
@@ -968,6 +988,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     el("profileKpis").innerHTML = [
       ["Дней в выборке", person.rows.length, `${person.rows.length} рабочих дней`],
       ["Опозданий", person.lateCount, person.lateCount ? `среднее ${fmtMinutes(person.lateMin / person.lateCount)}` : "опозданий нет"],
+      ["Ранних уходов", person.earlyCount, person.earlyCount ? `среднее ${fmtMinutes(person.earlyMin / person.earlyCount)}` : "ранних уходов нет"],
       ["Средний приход", fmtClockMinutes(averageArrival), `${arrivalValues.length} дней с входом`],
       ["Средний уход", fmtClockMinutes(averageDeparture), `${departureValues.length} дней с выходом`],
       ["Вне здания в среднем", fmtMinutes(person.outsideMinutes / Math.max(1, person.rows.length)), "за рабочий день"],
@@ -997,10 +1018,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     for (let day = 1; day <= daysInMonth; day++) {
       const date = `${year}-${pad(month)}-${pad(day)}`;
       const data = byDate.get(date);
-      const hasDeviation = Boolean(data && (data.lateMin || data.overtimeMin));
+      const hasDeviation = Boolean(data && (data.lateMin || data.earlyMin || data.overtimeMin));
       const cls = !data ? "noData" : data.outsideExceeded && hasDeviation ? "mixed" : data.outsideExceeded ? "danger" : hasDeviation ? "warn" : "";
       const statusParts = [];
       if (data?.lateMin) statusParts.push(`опозд. ${Math.round(data.lateMin)} мин`);
+      if (data?.earlyMin) statusParts.push(`ранний уход ${Math.round(data.earlyMin)} мин`);
       if (data?.overtimeMin) statusParts.push(`перераб. ${Math.round(data.overtimeMin)} мин`);
       if (data?.outsideExceeded) statusParts.push(`вне ${Math.round(data.outsideMinutes)} мин`);
       const status = data ? statusParts.join(" · ") || "норма" : "";
@@ -1046,6 +1068,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       { key: "arrival", label: "Время прихода", color: "#2f6f89", axis: "clock", value: (day) => minutesOfDay(day.firstIn) },
       { key: "late", label: "Опоздание", color: "#dc8d35", axis: "duration", value: (day) => day.lateMin },
       { key: "departure", label: "Время ухода", color: "#174f3b", axis: "clock", value: (day) => minutesOfDay(day.lastOut) },
+      { key: "early", label: "Ранний уход", color: "#b36a2e", axis: "duration", value: (day) => day.earlyMin },
       { key: "outside", label: "Время вне здания", color: "#c8493a", axis: "duration", value: (day) => day.outsideMinutes },
       { key: "outings", label: "Количество выходов", color: "#7a5fa6", axis: "count", value: (day) => day.outings },
     ];
@@ -1228,7 +1251,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   function parseDepartmentEntries(text) {
     const headers = new Set(["фио", "фио сотрудника", "фио персоны", "табельный", "табельный номер"]);
-    return [...new Set(String(text || "").split(/[\n\r\t;,]+/).map(normalize).filter((entry) => entry && !headers.has(entry)))];
+    return [...new Set(String(text || "").split(/[\n\r\t;,]+/).map(normalizeDepartmentEntry).filter((entry) => entry && !headers.has(entry)))];
   }
 
   function loadedPeople() {
@@ -1237,7 +1260,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     source.forEach((r) => map.set(employeeKey(r), {
       id: String(r.employeeId || "").trim(),
       name: String(r.name || "").trim(),
-      idNorm: normalize(r.employeeId),
+      idNorm: normalizeEmployeeId(r.employeeId),
       nameNorm: normalize(r.name),
     }));
     return [...map.values()];
@@ -1258,7 +1281,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function loadDepartmentState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && Array.isArray(saved.entries)) state.department = { entries: saved.entries.map(normalize).filter(Boolean), enabled: false };
+      if (saved && Array.isArray(saved.entries)) state.department = { entries: saved.entries.map(normalizeDepartmentEntry).filter(Boolean), enabled: false };
     } catch (_) {}
   }
 
@@ -1436,7 +1459,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   }
 
-  window.SKUD_TEST = { parseDate, combineDateTime, findColumns, detectSheet, parseScheduleRows, parseEventRows, buildEventDays, enrichEventDay, eventEmployeeData, parseDepartmentEntries };
+  window.SKUD_TEST = { parseDate, combineDateTime, findColumns, detectSheet, parseScheduleRows, parseEventRows, buildEventDays, enrichEventDay, eventEmployeeData, parseDepartmentEntries, normalizeEmployeeId };
 
   loadDepartmentState();
   setUploadMode("schedule");

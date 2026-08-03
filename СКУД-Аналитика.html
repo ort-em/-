@@ -93,6 +93,18 @@ h1 em { color: var(--green); }
 .kpiLabel { color: var(--muted); font-size: 13px; }
 .kpiValue { display: block; font-family: Georgia, serif; font-size: 37px; margin: 14px 0 3px; line-height: 1; }
 .kpiHint { color: #7c8581; font-size: 12px; }
+.selectionSummary { margin: -14px 0 26px; padding: 15px 16px; border: 1px solid var(--line); border-radius: 13px; background: #f8faf7; }
+.selectionSummaryHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 11px; }
+.selectionSummaryHead h3 { margin: 0; font-family: Georgia, serif; font-size: 18px; }
+.selectionSummaryHead span { color: var(--muted); font-size: 11px; }
+.selectionTop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.selectionTopItem { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px; border: 1px solid #e0e5df; border-radius: 9px; background: white; }
+.selectionRank { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e4ece6; color: var(--green); font-size: 11px; font-weight: 850; }
+.selectionTopItem strong, .selectionTopItem small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selectionTopItem strong { font-size: 12px; }
+.selectionTopItem small { margin-top: 4px; color: var(--muted); font-size: 10px; }
+.selectionTopItem b { grid-column: 2; color: #8a491d; font-size: 11px; }
+.selectionSummaryEmpty { color: var(--muted); font-size: 12px; }
 
 .tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .tab { border: 0; background: transparent; color: #6a746f; font-weight: 750; padding: 13px 16px; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -128,6 +140,8 @@ td.numeric, th.numeric { text-align: right; }
 .earlyCell { color: #8a491d; background: #fff4e5; font-weight: 800; }
 .overtimeCell { color: #22603f; background: #e4f1e8; font-weight: 800; }
 .dateGroup td { padding: 10px 14px; background: #e5ebe6; color: #254738; font-weight: 800; letter-spacing: .2px; border-top: 2px solid #cbd6ce; }
+.employeeGroup td { padding: 11px 14px; background: #e5ebe6; color: #254738; border-top: 2px solid #cbd6ce; }
+.employeeGroup .sub { color: #667b70; }
 .barCell { min-width: 140px; }
 .bar { height: 6px; border-radius: 99px; background: #e5e9e5; margin-top: 6px; overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: inherit; background: var(--green); }
@@ -217,6 +231,7 @@ footer p { margin: 0; }
   .kpiGrid { grid-template-columns: repeat(3, 1fr); }
   .kpiGrid.eventKpis { grid-template-columns: repeat(2, 1fr); }
   .profileKpis { grid-template-columns: repeat(3, 1fr); }
+  .selectionTop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .heroContent { padding: 14px; }
@@ -227,6 +242,8 @@ footer p { margin: 0; }
   .departmentModal { max-height: calc(100svh - 20px); padding: 20px; }
   .settingsPanel, .settingsPanel.eventsMode { grid-template-columns: 1fr 1fr; }
   .kpiGrid, .kpiGrid.eventKpis, .profileKpis { grid-template-columns: 1fr 1fr; }
+  .selectionTop { grid-template-columns: 1fr 1fr; }
+  .selectionSummaryHead { align-items: flex-start; flex-direction: column; gap: 4px; }
   .dashHead, .tableTools, .viewHeader, footer { align-items: stretch; flex-direction: column; }
   .dashHead { display: flex; }
   .dashHead h2 { font-size: 36px; }
@@ -263,6 +280,7 @@ footer p { margin: 0; }
       <button class="tab" data-tab="department" data-modes="schedule,events" type="button">Мой отдел</button>
     </nav>
     <div class="kpiGrid" id="kpis"></div>
+    <section class="selectionSummary hidden" id="selectionSummary"></section>
     <div id="tableView"><div class="tableTools"><label class="searchBox">⌕ <input id="searchInput" type="search" placeholder="Найти сотрудника"></label><div class="tableActions"><button class="gearBtn hidden" id="departmentSettings" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> Настроить отдел</button><button class="filterChip hidden" id="activeKpiFilter" type="button"></button><button class="ghostBtn hidden" id="resetSort" type="button">Сбросить сортировку</button></div></div><div class="tableWrap"><table id="dataTable"></table></div><p class="tableNote" id="tableNote"></p></div>
     <section class="profileView hidden" id="profileView">
       <div class="viewHeader"><div><p class="eyebrow">ПРОФИЛЬ СОТРУДНИКА</p><h3 id="profileName">Выберите сотрудника</h3><p class="muted" id="profileMeta">Начните вводить ФИО или табельный номер</p></div><label class="profileSearchWrap">Найти сотрудника<input id="profileSearch" type="search" autocomplete="off" placeholder="ФИО или табельный номер"><div class="profileSuggestions hidden" id="profileSuggestions"></div></label></div>
@@ -373,7 +391,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     if (m < 60) return `${m} мин`;
     return `${Math.floor(m / 60)} ч${m % 60 ? ` ${m % 60} мин` : ""}`;
   };
-  const fmtHours = (h) => `${(h || 0).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} ч`;
   const minutesOfDay = (date) => date instanceof Date && !isNaN(date) ? date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60 : null;
   const fmtClockMinutes = (minutes) => {
     if (!Number.isFinite(minutes)) return "—";
@@ -785,24 +802,22 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     let body = [];
     let exportRows = [];
     if (state.tab === "employees") {
-      let items = aggregate(rows, employeeKey).map((a) => {
-        const r = a.rows[0];
-        return { ...a, id: r.employeeId, name: r.name, department: r.department, group: r.group };
-      }).filter((a) => !query || normalize(`${a.name} ${a.id} ${a.group} ${a.department}`).includes(query))
-        .sort((a, b) => b.lateCount + b.earlyCount - (a.lateCount + a.earlyCount) || a.name.localeCompare(b.name, "ru"));
-      items = sortItems(items, {
-        name: (a) => a.name, group: (a) => a.group, shifts: (a) => a.rows.length,
-        late: (a) => a.lateCount, early: (a) => a.earlyCount, overtime: (a) => a.overtimeMin,
-        building: (a) => a.buildingHours, missing: (a) => a.missing,
-      });
+      const groups = aggregate(rows, employeeKey).map((a) => {
+        const first = a.rows[0];
+        return { ...a, id: first.employeeId, name: first.name, department: first.department };
+      }).filter((a) => !query || a.rows.some((r) => normalize(`${r.name} ${r.employeeId} ${r.group} ${r.department}`).includes(query)))
+        .sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true }));
       headers = [
-        { label: "Сотрудник", key: "name" }, { label: "Группа", key: "group" }, { label: "Смен", key: "shifts" },
-        { label: "Опоздания", key: "late" }, { label: "Ранние уходы", key: "early" }, { label: "Переработка", key: "overtime" },
-        { label: "В здании", key: "building" }, { label: "Нет данных", key: "missing" },
+        "Дата", "Группа", "План SAP", "Факт СКУД", "Опоздание", "Ранний уход", "Переработка", "Статус",
       ];
-      body = items.map((a) => `<tr><td><span class="person">${escapeHtml(a.name)}</span><span class="sub">№ ${escapeHtml(a.id)} · ${escapeHtml(a.department)}</span></td><td>${escapeHtml(a.group)}</td><td class="numeric">${a.rows.length}</td><td class="numeric ${a.lateCount ? "lateCell" : ""}">${a.lateCount}<span class="sub">${fmtMinutes(a.lateMin)}</span></td><td class="numeric">${a.earlyCount}<span class="sub">${fmtMinutes(a.earlyMin)}</span></td><td class="numeric ${a.overtimeCount ? "overtimeCell" : ""}">${a.overtimeCount}<span class="sub">${fmtMinutes(a.overtimeMin)}</span></td><td class="numeric">${fmtHours(a.buildingHours)}</td><td class="numeric">${a.missing}</td></tr>`);
-      exportRows = items.map((a) => ({ "Табельный": a.id, "ФИО": a.name, "Отдел": a.department, "Группа": a.group, "Смен": a.rows.length, "Опозданий": a.lateCount, "Опоздание, мин": Math.round(a.lateMin), "Ранних уходов": a.earlyCount, "Ранний уход, мин": Math.round(a.earlyMin), "Переработка, мин": Math.round(a.overtimeMin), "В здании, ч": Number(a.buildingHours.toFixed(2)), "Нет данных СКУД": a.missing }));
-      el("tableNote").textContent = `Показано сотрудников: ${items.length}.`;
+      groups.forEach((person) => {
+        body.push(`<tr class="employeeGroup"><td colspan="8"><span class="person">${escapeHtml(person.name)}</span><span class="sub">Табельный № ${escapeHtml(person.id)} · ${escapeHtml(person.department)}</span></td></tr>`);
+        [...person.rows].sort((a, b) => b.scheduledStart - a.scheduledStart).forEach((r) => {
+          body.push(`<tr><td>${fmtDate(r.scheduledStart)}</td><td>${escapeHtml(r.group)}</td><td>${fmtTime(r.scheduledStart)}–${fmtTime(r.scheduledEnd)}</td><td>${fmtTime(r.actualIn)}–${fmtTime(r.actualOut)}</td><td class="numeric ${r.lateMin ? "lateCell" : ""}">${r.lateMin ? fmtMinutes(r.lateMin) : "—"}</td><td class="numeric ${r.earlyMin ? "earlyCell" : ""}">${r.earlyMin ? fmtMinutes(r.earlyMin) : "—"}</td><td class="numeric ${r.overtimeMin ? "overtimeCell" : ""}">${r.overtimeMin ? fmtMinutes(r.overtimeMin) : "—"}</td><td>${scheduleStatus(r)}</td></tr>`);
+          exportRows.push({ "Дата": isoDate(r.scheduledStart), "Табельный": r.employeeId, "ФИО": r.name, "Отдел": r.department, "Группа": r.group, "Начало SAP": fmtDateTime(r.scheduledStart), "Окончание SAP": fmtDateTime(r.scheduledEnd), "Вход СКУД": fmtDateTime(r.actualIn), "Выход СКУД": fmtDateTime(r.actualOut), "Опоздание, мин": Math.round(r.lateMin), "Ранний уход, мин": Math.round(r.earlyMin), "Переработка, мин": Math.round(r.overtimeMin) });
+        });
+      });
+      el("tableNote").textContent = `Показано сотрудников: ${groups.length} · смен: ${exportRows.length}.`;
     } else if (state.tab === "groups") {
       let items = aggregate(rows, (r) => r.group).map((a) => ({ ...a, group: a.key, employees: new Set(a.rows.map(employeeKey)).size, departments: [...new Set(a.rows.map((r) => r.department))].join(", "), issueRate: a.rows.length ? a.rows.filter((r) => r.lateMin || r.earlyMin).length / a.rows.length * 100 : 0 }))
         .filter((a) => !query || normalize(`${a.group} ${a.departments}`).includes(query)).sort((a, b) => b.issueRate - a.issueRate);
@@ -854,25 +869,20 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     let body = [];
     let exportRows = [];
     if (state.tab === "employees") {
-      let items = eventEmployeeData(days).filter((a) => !query || normalize(`${a.name} ${a.id} ${a.position}`).includes(query));
-      items = sortItems(items, {
-        name: (a) => a.name, days: (a) => a.rows.length, late: (a) => a.lateCount,
-        early: (a) => a.earlyCount,
-        outings: (a) => a.outings, outside: (a) => a.outsideMinutes, longOutings: (a) => a.longOutings,
-        overtime: (a) => a.overtimeMin, sources: (a) => a.turnstile / Math.max(1, a.turnstile + a.biometry),
-      });
+      const groups = eventEmployeeData(days)
+        .filter((a) => !query || a.rows.some((d) => normalize(`${d.name} ${d.employeeId} ${d.position}`).includes(query)))
+        .sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true }));
       headers = [
-        { label: "Сотрудник", key: "name" }, { label: "Дней", key: "days" }, { label: "Опоздания", key: "late" },
-        { label: "Ранние уходы", key: "early" },
-        { label: "Выходы", key: "outings" }, { label: "Вне здания", key: "outside" }, { label: "Выходов > лимита", key: "longOutings" },
-        { label: "Переработка", key: "overtime" }, { label: "Источники", key: "sources" },
+        "Дата", "Первый вход", "Последний выход", "Выходил, раз", "Вне здания", "Опоздание", "Ранний уход", "Переработка", "Статус",
       ];
-      body = items.map((a) => {
-        const totalSources = a.turnstile + a.biometry || 1;
-        return `<tr><td><button class="personBtn" data-profile="${escapeHtml(a.key)}">${escapeHtml(a.name)}</button><span class="sub">№ ${escapeHtml(a.id)} · ${escapeHtml(a.position)}</span></td><td class="numeric">${a.rows.length}</td><td class="numeric ${a.lateCount ? "lateCell" : ""}">${a.lateCount}<span class="sub">${fmtMinutes(a.lateMin)}</span></td><td class="numeric ${a.earlyCount ? "earlyCell" : ""}">${a.earlyCount}<span class="sub">${fmtMinutes(a.earlyMin)}</span></td><td class="numeric">${a.outings}</td><td class="numeric">${fmtMinutes(a.outsideMinutes)}</td><td class="numeric ${a.longOutings ? "dangerCell" : ""}">${a.longOutings}</td><td class="numeric ${a.overtimeCount ? "overtimeCell" : ""}">${a.overtimeCount}<span class="sub">${fmtMinutes(a.overtimeMin)}</span></td><td>${Math.round(a.turnstile / totalSources * 100)}% турникет<span class="sub">${Math.round(a.biometry / totalSources * 100)}% биометрия</span></td></tr>`;
+      groups.forEach((person) => {
+        body.push(`<tr class="employeeGroup"><td colspan="9"><button class="personBtn" data-profile="${escapeHtml(person.key)}">${escapeHtml(person.name)}</button><span class="sub">Табельный № ${escapeHtml(person.id)} · ${escapeHtml(person.position)}</span></td></tr>`);
+        [...person.rows].sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => {
+          body.push(`<tr><td>${fmtDate(parseDate(d.date))}</td><td>${fmtTime(d.firstIn)}</td><td>${fmtTime(d.lastOut)}</td><td class="numeric">${d.outings}</td><td class="numeric ${d.outsideExceeded ? "dangerCell" : ""}">${fmtMinutes(d.outsideMinutes)}${d.longOutings ? `<span class="sub">${d.longOutings} дольше лимита</span>` : ""}</td><td class="numeric ${d.lateMin ? "lateCell" : ""}">${d.lateMin ? fmtMinutes(d.lateMin) : "—"}</td><td class="numeric ${d.earlyMin ? "earlyCell" : ""}">${d.earlyMin ? fmtMinutes(d.earlyMin) : "—"}</td><td class="numeric ${d.overtimeMin ? "overtimeCell" : ""}">${d.overtimeMin ? fmtMinutes(d.overtimeMin) : "—"}</td><td>${eventStatus(d)}</td></tr>`);
+          exportRows.push({ "Дата": d.date, "Табельный": d.employeeId, "ФИО": d.name, "Должность": d.position, "Первый вход": fmtTime(d.firstIn), "Последний выход": fmtTime(d.lastOut), "Промежуточных выходов": d.outings, "Вне здания, мин": Math.round(d.outsideMinutes), "Опоздание, мин": Math.round(d.lateMin), "Ранний уход, мин": Math.round(d.earlyMin), "Переработка, мин": Math.round(d.overtimeMin), "Выше лимита": d.outsideExceeded ? "Да" : "Нет" });
+        });
       });
-      exportRows = items.map((a) => ({ "Табельный": a.id, "ФИО": a.name, "Должность": a.position, "Дней": a.rows.length, "Опозданий": a.lateCount, "Опоздание, мин": Math.round(a.lateMin), "Ранних уходов": a.earlyCount, "Ранний уход, мин": Math.round(a.earlyMin), "Промежуточных выходов": a.outings, "Вне здания, мин": Math.round(a.outsideMinutes), "Выходов выше лимита": a.longOutings, "Переработка, мин": Math.round(a.overtimeMin), "Событий турникета": a.turnstile, "Событий биометрии": a.biometry }));
-      el("tableNote").textContent = `Показано сотрудников: ${items.length}. Нажмите на ФИО, чтобы открыть профиль.`;
+      el("tableNote").textContent = `Показано сотрудников: ${groups.length} · рабочих дней: ${exportRows.length}. Нажмите на ФИО, чтобы открыть профиль.`;
     } else {
       const filtered = days.filter((d) => !query || normalize(`${d.name} ${d.employeeId} ${d.position}`).includes(query));
       headers = [
@@ -924,6 +934,52 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     const filterLabels = { late: "Фильтр: опоздания", early: "Фильтр: ранние уходы", outside: "Фильтр: выходы дольше лимита", overtime: "Фильтр: переработка", outings: "Фильтр: промежуточные выходы" };
     el("activeKpiFilter").textContent = filterLabels[state.kpiFilter] || "";
     el("activeKpiFilter").classList.toggle("hidden", !state.kpiFilter || state.mode !== "events");
+  }
+
+  function renderSelectionSummary(query) {
+    let people;
+    let recordCount;
+    let recordLabel;
+    if (state.mode === "events") {
+      const days = applyKpiFilter(filteredEventDays()).filter((d) => !query || normalize(`${d.name} ${d.employeeId} ${d.position}`).includes(query));
+      recordCount = days.length;
+      recordLabel = "рабочих дней";
+      const outsideLimit = eventSettings().outside;
+      people = eventEmployeeData(days).map((person) => {
+        const longOutsideMinutes = person.rows.reduce((sum, day) => sum + day.absences
+          .filter((absence) => absence.minutes > outsideLimit)
+          .reduce((daySum, absence) => daySum + absence.minutes, 0), 0);
+        return {
+          name: person.name,
+          id: person.id,
+          issues: person.lateCount + person.earlyCount + person.overtimeCount + person.longOutings,
+          minutes: person.lateMin + person.earlyMin + person.overtimeMin + longOutsideMinutes,
+          details: `опозд. ${person.lateCount} · ранних ${person.earlyCount} · перераб. ${person.overtimeCount} · долгих выходов ${person.longOutings}`,
+        };
+      });
+    } else {
+      const rows = filteredScheduleRows().filter((r) => !query || normalize(`${r.name} ${r.employeeId} ${r.group} ${r.department}`).includes(query));
+      recordCount = rows.length;
+      recordLabel = "смен";
+      people = aggregate(rows, employeeKey).map((person) => {
+        const first = person.rows[0];
+        return {
+          name: first.name,
+          id: first.employeeId,
+          issues: person.lateCount + person.earlyCount + person.overtimeCount,
+          minutes: person.lateMin + person.earlyMin + person.overtimeMin,
+          details: `опозд. ${person.lateCount} · ранних ${person.earlyCount} · перераб. ${person.overtimeCount}`,
+        };
+      });
+    }
+    const top = people.filter((person) => person.issues > 0)
+      .sort((a, b) => b.issues - a.issues || b.minutes - a.minutes || a.name.localeCompare(b.name, "ru"))
+      .slice(0, 5);
+    const summary = el("selectionSummary");
+    summary.innerHTML = `<div class="selectionSummaryHead"><h3>Топ сотрудников в текущей выборке</h3><span>${people.length.toLocaleString("ru-RU")} сотрудников · ${recordCount.toLocaleString("ru-RU")} ${recordLabel}</span></div>${top.length
+      ? `<div class="selectionTop">${top.map((person, index) => `<article class="selectionTopItem"><span class="selectionRank">${index + 1}</span><div><strong title="${escapeHtml(person.name)}">${escapeHtml(person.name)}</strong><small title="${escapeHtml(person.details)}">${escapeHtml(person.details)}</small></div><b>${person.issues} откл. · ${fmtMinutes(person.minutes)}</b></article>`).join("")}</div>`
+      : `<div class="selectionSummaryEmpty">${people.length ? "В текущей выборке отклонений нет." : "По текущим фильтрам сотрудники не найдены."}</div>`}`;
+    summary.classList.remove("hidden");
   }
 
   function openProfile(key) {
@@ -1345,6 +1401,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     document.querySelectorAll(".tab").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
     el("tableView").classList.toggle("hidden", tab === "profile");
     el("profileView").classList.toggle("hidden", tab !== "profile");
+    el("selectionSummary").classList.toggle("hidden", tab === "profile");
     el("departmentSettings").classList.toggle("hidden", tab !== "department");
     el("kpis").classList.toggle("hidden", !["employees", "days", "department"].includes(tab));
     if (tab === "profile") renderProfile();
@@ -1358,6 +1415,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     renderKpis();
     updateDepartmentBanner();
     const query = normalize(el("searchInput").value);
+    renderSelectionSummary(query);
     if (state.mode === "events") renderEventTable(query);
     else renderScheduleTable(query);
   }
@@ -1459,7 +1517,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   }
 
-  window.SKUD_TEST = { parseDate, combineDateTime, findColumns, detectSheet, parseScheduleRows, parseEventRows, buildEventDays, enrichEventDay, eventEmployeeData, parseDepartmentEntries, normalizeEmployeeId };
+  window.SKUD_TEST = { parseDate, combineDateTime, findColumns, detectSheet, parseScheduleRows, parseEventRows, buildEventDays, enrichEventDay, eventEmployeeData, parseDepartmentEntries, normalizeEmployeeId, renderScheduleTable, renderEventTable, renderSelectionSummary, state };
 
   loadDepartmentState();
   setUploadMode("schedule");

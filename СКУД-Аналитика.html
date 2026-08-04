@@ -1069,6 +1069,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     const arrivalRange = arrivalValues.length ? `минимум ${fmtClockMinutes(arrivalStats.min)} · максимум ${fmtClockMinutes(arrivalStats.max)} · ${arrivalValues.length} дней` : "нет данных о входах";
     const departureRange = departureValues.length ? `минимум ${fmtClockMinutes(departureStats.min)} · максимум ${fmtClockMinutes(departureStats.max)} · ${departureValues.length} дней` : "нет данных о выходах";
     const absenceStats = profileAbsenceStats(person.rows);
+    const overtimeValues = person.rows.filter((day) => day.overtimeMin > 0).map((day) => day.overtimeMin);
+    const overtimeStats = stats(overtimeValues);
     el("profileKpis").innerHTML = [
       ["Дней в выборке", person.rows.length, `${person.rows.length} рабочих дней`],
       ["Опозданий", person.lateCount, person.lateCount ? `среднее ${fmtMinutes(person.lateMin / person.lateCount)}` : "опозданий нет"],
@@ -1076,7 +1078,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       ["Среднее время прихода", fmtClockMinutes(averageArrival), arrivalRange],
       ["Среднее время ухода", fmtClockMinutes(averageDeparture), departureRange],
       ["Среднее отсутствие за день", fmtMinutes(absenceStats.avg), `минимум ${fmtMinutes(absenceStats.min)} · максимум ${fmtMinutes(absenceStats.max)}`],
-      ["Переработка в среднем", person.overtimeCount ? fmtMinutes(person.overtimeMin / person.overtimeCount) : "0 мин", person.overtimeCount ? `${person.overtimeCount} дней с переработкой` : "переработок нет"],
+      ["Средняя переработка", person.overtimeCount ? fmtMinutes(overtimeStats.avg) : "0 мин", person.overtimeCount ? `минимум ${fmtMinutes(overtimeStats.min)} · максимум ${fmtMinutes(overtimeStats.max)} · ${person.overtimeCount} дней` : "переработок нет"],
       ["Способ прохода", `${turnPct}% / ${bioPct}%`, `турникет / биометрия · ${totalSources} событий`],
     ].map(([label, value, hint]) => `<div class="profileMiniKpi"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("");
 

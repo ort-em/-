@@ -107,6 +107,8 @@ h1 em { color: var(--green); }
 .selectionTable th { position: static; }
 .selectionTable td { white-space: normal; }
 .selectionTable td:nth-child(2), .selectionTable td:nth-child(3), .selectionTable td:nth-child(4) { white-space: nowrap; }
+.rankingPerson { border: 0; padding: 0; background: transparent; color: var(--green); font-weight: 800; text-align: left; }
+.rankingPerson:hover, .rankingPerson:focus-visible { color: #0d3d2c; text-decoration: underline; }
 .selectionRank { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e4ece6; color: var(--green); font-size: 11px; font-weight: 850; }
 .selectionTable td > b { color: #8a491d; }
 .selectionSummaryEmpty { padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
@@ -967,6 +969,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           .filter((absence) => absence.minutes > outsideLimit)
           .reduce((daySum, absence) => daySum + absence.minutes, 0), 0);
         return {
+          profileKey: person.key,
           name: person.name,
           id: person.id,
           issues: person.lateCount + person.earlyCount + person.overtimeCount + person.longOutings,
@@ -981,6 +984,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       people = aggregate(rows, employeeKey).map((person) => {
         const first = person.rows[0];
         return {
+          profileKey: "",
           name: first.name,
           id: first.employeeId,
           issues: person.lateCount + person.earlyCount + person.overtimeCount,
@@ -995,9 +999,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     const summary = el("selectionSummary");
     const context = `${people.length.toLocaleString("ru-RU")} сотрудников · ${recordCount.toLocaleString("ru-RU")} ${recordLabel}`;
     summary.innerHTML = `<details class="selectionDisclosure"><summary><span><b>Топ сотрудников в текущей выборке</b><small>${context}</small></span><i aria-hidden="true"></i></summary>${top.length
-      ? `<div class="selectionTableWrap"><table class="selectionTable"><thead><tr><th class="numeric">Место</th><th>Сотрудник</th><th class="numeric">Отклонения</th><th class="numeric">Суммарное время</th><th>Состав отклонений</th></tr></thead><tbody>${top.map((person, index) => `<tr><td class="numeric"><span class="selectionRank">${index + 1}</span></td><td><strong>${escapeHtml(person.name)}</strong><span class="sub">Табельный № ${escapeHtml(person.id)}</span></td><td class="numeric"><b>${person.issues} откл.</b></td><td class="numeric">${fmtMinutes(person.minutes)}</td><td>${escapeHtml(person.details)}</td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="selectionTableWrap"><table class="selectionTable"><thead><tr><th class="numeric">Место</th><th>Сотрудник</th><th class="numeric">Отклонения</th><th class="numeric">Суммарное время</th><th>Состав отклонений</th></tr></thead><tbody>${top.map((person, index) => `<tr><td class="numeric"><span class="selectionRank">${index + 1}</span></td><td>${person.profileKey ? `<button class="rankingPerson" type="button" data-ranking-profile="${escapeHtml(person.profileKey)}">${escapeHtml(person.name)}</button>` : `<strong>${escapeHtml(person.name)}</strong>`}<span class="sub">Табельный № ${escapeHtml(person.id)}</span></td><td class="numeric"><b>${person.issues} откл.</b></td><td class="numeric">${fmtMinutes(person.minutes)}</td><td>${escapeHtml(person.details)}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="selectionSummaryEmpty">${people.length ? "В текущей выборке отклонений нет." : "По текущим фильтрам сотрудники не найдены."}</div>`}</details>`;
     summary.classList.remove("hidden");
+    document.querySelectorAll("[data-ranking-profile]").forEach((button) => button.addEventListener("click", () => openProfile(button.dataset.rankingProfile)));
   }
 
   function openProfile(key) {

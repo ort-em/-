@@ -93,18 +93,23 @@ h1 em { color: var(--green); }
 .kpiLabel { color: var(--muted); font-size: 13px; }
 .kpiValue { display: block; font-family: Georgia, serif; font-size: 37px; margin: 14px 0 3px; line-height: 1; }
 .kpiHint { color: #7c8581; font-size: 12px; }
-.selectionSummary { margin: -14px 0 26px; padding: 15px 16px; border: 1px solid var(--line); border-radius: 13px; background: #f8faf7; }
-.selectionSummaryHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 11px; }
-.selectionSummaryHead h3 { margin: 0; font-family: Georgia, serif; font-size: 18px; }
-.selectionSummaryHead span { color: var(--muted); font-size: 11px; }
-.selectionTop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.selectionTopItem { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px; border: 1px solid #e0e5df; border-radius: 9px; background: white; }
+.selectionSummary { margin: -14px 0 26px; border: 1px solid var(--line); border-radius: 13px; background: #f8faf7; overflow: hidden; }
+.selectionDisclosure summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 16px; cursor: pointer; list-style: none; }
+.selectionDisclosure summary::-webkit-details-marker { display: none; }
+.selectionDisclosure summary:hover { background: #f2f6f1; }
+.selectionDisclosure summary span, .selectionDisclosure summary b, .selectionDisclosure summary small { display: block; }
+.selectionDisclosure summary b { font-family: Georgia, serif; font-size: 18px; }
+.selectionDisclosure summary small { margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.selectionDisclosure summary i { flex: 0 0 auto; width: 9px; height: 9px; border-right: 2px solid #5f6d65; border-bottom: 2px solid #5f6d65; transform: rotate(45deg); transition: transform .18s ease; }
+.selectionDisclosure[open] summary i { transform: rotate(225deg); }
+.selectionTableWrap { overflow-x: auto; border-top: 1px solid var(--line); background: white; }
+.selectionTable { min-width: 680px; font-size: 12px; }
+.selectionTable th { position: static; }
+.selectionTable td { white-space: normal; }
+.selectionTable td:nth-child(2), .selectionTable td:nth-child(3), .selectionTable td:nth-child(4) { white-space: nowrap; }
 .selectionRank { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e4ece6; color: var(--green); font-size: 11px; font-weight: 850; }
-.selectionTopItem strong, .selectionTopItem small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.selectionTopItem strong { font-size: 12px; }
-.selectionTopItem small { margin-top: 4px; color: var(--muted); font-size: 10px; }
-.selectionTopItem b { grid-column: 2; color: #8a491d; font-size: 11px; }
-.selectionSummaryEmpty { color: var(--muted); font-size: 12px; }
+.selectionTable td > b { color: #8a491d; }
+.selectionSummaryEmpty { padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 
 .tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .tab { border: 0; background: transparent; color: #6a746f; font-weight: 750; padding: 13px 16px; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -254,7 +259,7 @@ footer p { margin: 0; }
   .settingsPanel, .settingsPanel.eventsMode { grid-template-columns: 1fr 1fr; }
   .kpiGrid, .kpiGrid.eventKpis, .profileKpis { grid-template-columns: 1fr 1fr; }
   .selectionTop { grid-template-columns: 1fr 1fr; }
-  .selectionSummaryHead { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .selectionDisclosure summary { align-items: flex-start; }
   .dashHead, .tableTools, .viewHeader, footer { align-items: stretch; flex-direction: column; }
   .dashHead { display: flex; }
   .dashHead h2 { font-size: 36px; }
@@ -277,7 +282,7 @@ footer p { margin: 0; }
       <label class="eventsOnly hidden">Начало дня<input id="workdayStart" type="time" value="09:00"></label><label class="eventsOnly hidden">Конец дня<input id="workdayEnd" type="time" value="18:00"></label>
       <label>Допуск опоздания, мин<input id="lateTolerance" type="number" min="0" max="240" value="5"></label>
       <label>Допуск раннего ухода, мин<input id="earlyTolerance" type="number" min="0" max="240" value="5"></label>
-      <label title="Если конец дня 18:00 и указано 15 минут, переработка фиксируется при последнем выходе позже 18:15. В статистике показывается всё время после 18:00.">Засчитывать после конца, мин<input id="overtimeTolerance" type="number" min="0" max="240" value="15"></label>
+      <label title="Допуск после окончания рабочего дня или смены. Например, при конце дня в 18:00 и допуске 15 минут переработка фиксируется после 18:15; её длительность считается от 18:00.">Допуск переработки после конца, мин<input id="overtimeTolerance" type="number" min="0" max="240" value="15"></label>
       <label class="eventsOnly hidden">Лимит вне здания, мин<input id="outsideLimit" type="number" min="0" max="480" value="45"></label>
     </div>
     <div class="departmentBanner hidden" id="departmentBanner"><span>Фильтр «Мой отдел» включён</span><button id="disableDepartment" type="button">Показать всех</button></div>
@@ -988,9 +993,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       .sort((a, b) => b.issues - a.issues || b.minutes - a.minutes || a.name.localeCompare(b.name, "ru"))
       .slice(0, 5);
     const summary = el("selectionSummary");
-    summary.innerHTML = `<div class="selectionSummaryHead"><h3>Топ сотрудников в текущей выборке</h3><span>${people.length.toLocaleString("ru-RU")} сотрудников · ${recordCount.toLocaleString("ru-RU")} ${recordLabel}</span></div>${top.length
-      ? `<div class="selectionTop">${top.map((person, index) => `<article class="selectionTopItem"><span class="selectionRank">${index + 1}</span><div><strong title="${escapeHtml(person.name)}">${escapeHtml(person.name)}</strong><small title="${escapeHtml(person.details)}">${escapeHtml(person.details)}</small></div><b>${person.issues} откл. · ${fmtMinutes(person.minutes)}</b></article>`).join("")}</div>`
-      : `<div class="selectionSummaryEmpty">${people.length ? "В текущей выборке отклонений нет." : "По текущим фильтрам сотрудники не найдены."}</div>`}`;
+    const context = `${people.length.toLocaleString("ru-RU")} сотрудников · ${recordCount.toLocaleString("ru-RU")} ${recordLabel}`;
+    summary.innerHTML = `<details class="selectionDisclosure"><summary><span><b>Топ сотрудников в текущей выборке</b><small>${context}</small></span><i aria-hidden="true"></i></summary>${top.length
+      ? `<div class="selectionTableWrap"><table class="selectionTable"><thead><tr><th class="numeric">Место</th><th>Сотрудник</th><th class="numeric">Отклонения</th><th class="numeric">Суммарное время</th><th>Состав отклонений</th></tr></thead><tbody>${top.map((person, index) => `<tr><td class="numeric"><span class="selectionRank">${index + 1}</span></td><td><strong>${escapeHtml(person.name)}</strong><span class="sub">Табельный № ${escapeHtml(person.id)}</span></td><td class="numeric"><b>${person.issues} откл.</b></td><td class="numeric">${fmtMinutes(person.minutes)}</td><td>${escapeHtml(person.details)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="selectionSummaryEmpty">${people.length ? "В текущей выборке отклонений нет." : "По текущим фильтрам сотрудники не найдены."}</div>`}</details>`;
     summary.classList.remove("hidden");
   }
 
@@ -1060,9 +1066,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       ["Ранних уходов", person.earlyCount, person.earlyCount ? `среднее ${fmtMinutes(person.earlyMin / person.earlyCount)}` : "ранних уходов нет"],
       ["Средний приход", fmtClockMinutes(averageArrival), `${arrivalValues.length} дней с входом`],
       ["Средний уход", fmtClockMinutes(averageDeparture), `${departureValues.length} дней с выходом`],
-      ["Отсутствие · минимум", fmtMinutes(absenceStats.min), "за рабочий день"],
-      ["Отсутствие · максимум", fmtMinutes(absenceStats.max), "за рабочий день"],
-      ["Отсутствие · среднее", fmtMinutes(absenceStats.avg), `за ${person.rows.length} рабочих дней`],
+      ["Отсутствие за день", fmtMinutes(absenceStats.avg), `среднее · минимум ${fmtMinutes(absenceStats.min)} · максимум ${fmtMinutes(absenceStats.max)}`],
       ["Переработка в среднем", person.overtimeCount ? fmtMinutes(person.overtimeMin / person.overtimeCount) : "0 мин", person.overtimeCount ? `${person.overtimeCount} дней с переработкой` : "переработок нет"],
       ["Способ прохода", `${turnPct}% / ${bioPct}%`, `турникет / биометрия · ${totalSources} событий`],
     ].map(([label, value, hint]) => `<div class="profileMiniKpi"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("");
